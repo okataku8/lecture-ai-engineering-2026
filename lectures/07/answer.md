@@ -88,9 +88,9 @@
   - 発展1： modelをGeminiに変更更
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
   - 動作
-    - 時刻: 2026-12-06T06:25:07.148000+00:00 （日本時間だと 15:25）
+    - 時刻: 2026-12-06T06:25:52.314000+00:00 （日本時間だと 15:25）
     - モデル: us.amazon.nova-lite-v1:0
-    - トークン数: "inputTokens": 4, "outputTokens": 141, "totalTokens": 145, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0
+    - トークン数: "usage": {"inputTokens": 173, "outputTokens": 512, "totalTokens": 685, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}
   - 公開範囲: 未ログインの場合は、401(not authorized)。メールアドレスとパスワードでログイン（初期パスワードはメールで送付）
   - 構成
 
@@ -104,13 +104,52 @@
   | Lambda の実行権限 | `aws_iam_role.chat_lambda`、`aws_iam_role_policy_attachment.chat_lambda_basic`、`aws_iam_role_policy.chat_lambda_bedrock` |
   | ログ（CloudWatch Logs） | `aws_cloudwatch_log_group.chat_lambda` |
 
+  - 月額試算
+    - LLM
+      - 前提:
+        - 利用量: 100人x1日10回x20日
+        - トークン: 入力 173、出力 512
+        - 単価: 入力 0.21$、出力 2.46$
+      - 試算: (173 * 100 * 10 * 20 * 0.21) + ( 512 * 100 * 10 * 20 * 2.46) ≒ 2.67$
+    - API Gateway
+      - 前提:
+        - 実行回数: 20,000回
+        - 単価: $0.0000035/リクエスト
+        - 無料枠: 100万回まで無料
+      - 試算: 0
+    - Lambda
+      - 前提:
+        - 実行回数: 20,000回
+        - 実行時間: 3秒
+        - 単価: $0.00000020/回+0.00001667／GB秒
+        - 無料枠: 100万実行・400,000GB秒
+      - 試算: 0
+    - CloudFront
+      - 前提
+        - ファイルサイズ: 1.1MB
+        - 単価: $0.114／GB、HTTPS $0.009／10,000リクエスト
+        - 無料枠: 1TB、1000万リクエスト
+      - 試算: 0
+    - S3
+      - 前提
+        - ファイルサイズ: 1.1MB
+        - 表示回数: 20,000回
+        - 単価: $0.023／GB月、GET $0.0004／1,000回
+      - 試算: $0.0080
+    CloudWatch
+      - 前提
+        - ログ量: 100MB
+        - 保持期間: 7日
+        - 単価: 取り込み約$0.50／GB、保存約$0.03／GB月
+      - 試算: $0.051
+
 - AI ツールを使った箇所と、自分で確かめた範囲：
   - AIツール: コード修正の方針と修正案
   - 自分: コードの修正とterraform plan&apply
 - 気づき・疑問：
   - コード修正自体は、AIツールを利用すれば可能であるが、明確に指示しない場合は、意図しない修正が発生するケースがある
 
-  
+
 ### 実装 の記録
 
 <!-- 実装まで進んだら書きます。 -->

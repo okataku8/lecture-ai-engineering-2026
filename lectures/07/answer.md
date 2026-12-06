@@ -4,23 +4,79 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行： Plan: 36 to add, 0 to change, 0 to destroy.
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+  # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "brxEawySDbKyPxuBaYHMWxOTTst568fAsfmeVyulcu0="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
+
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`：EKEHPUCVQ3Y3J
+
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
+2026-12-06T06:25:07.148000+00:00 2026/12/06/[$LATEST]9c02864d326a4a85afcd5dfac10dde86 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T06:25:08.791000+00:00 2026/12/06/[$LATEST]9c02864d326a4a85afcd5dfac10dde86 Bedrock response: {"output": {"message": {"content": [{"text": "Beckrockは、おそらく誤植や誤解を招く表記の可能性があります。正しくは「Backrock」や「Back Rock」かもしれません。\n\n「Backrock」は、しばしば「バックロック」と読まれ、音楽やエンターテインメント業界においてバンド名やアーティスト名として使われるケースがあります。例えば、日本のインディーズバンド「Back-On」や「BACK-DROPS」など、音楽分野でよく見られる名前です。\n\nもし、特定の分野や文脈についてお尋ねでしたら、もう少し詳しい情報を提供していただければ、より具体的な回答を提供できるかもしれません。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 4, "outputTokens": 141, "totalTokens": 145, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T06:25:08.809000+00:00 2026/12/06/[$LATEST]9c02864d326a4a85afcd5dfac10dde86 REPORT RequestId: 799f9b6e-d37a-4f28-96d2-7d733d04656b    Duration: 3433.85 ms        Billed Duration: 3758 ms        Memory Size: 128 MB     Max Memory Used: 90 MB  Init Duration: 323.47 ms
+2026-12-06T06:25:49.923000+00:00 2026/12/06/[$LATEST]9c02864d326a4a85afcd5dfac10dde86 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T06:25:52.314000+00:00 2026/12/06/[$LATEST]9c02864d326a4a85afcd5dfac10dde86 Bedrock response: {"output": {"message": {"content": [{"text": "Amazon Web Services (AWS) のBedrockは、機械学習と人工知能のサービスを提供するプラットフォームであり、特に自然言語処理や画像認識などの分野で注目されています。Bedrockが他のクラウドベンダーのモデルと比較して優位性を示す点はいくつかあります：\n\n1. **幅広いモデルのサポート**：\n   - Bedrockは多様な機械学習モデルとツールをサポートしており、ユーザーがプロジェクトに最適なモデルを選択しやすくなっています。これにより、特定のタスクに最適なモデルを利用し、柔軟性と効率性を向上させることができます。\n\n2. **AWSの生態系との統合**：\n   - BedrockはAWSの広範なサービスとシームレスに統合されています。これにより、ユーザーはデータ処理、ストレージ、コンピューティングリソースなどの他のAWSサービスと容易に連携し、より効率的なワークフローを実現できます。\n\n3. **容易なデプロイメントとスケーリング**：\n   - Bedrockは自動スケーリング機能を提供し、ユーザーがモデルのデプロイメントとスケーリングを簡単に行えるようになっています。これにより、大規模なアプリケーションやサービスの運用が容易になります。\n\n4. **高度なセキュリティとコンプライアンス**：\n   - AWSはセキュリティとコンプライアンスを重視しており、Bedrockもその考え方を継承しています。高度なセキュリティ機能とデータ保護ポリシーを提供し、企業がデータを安全に扱えるようにサポートしています。\n\n5. **開発者向けの強力なツールセット**：\n   - AWSは開発者向けの強力なツールセットを提供しており、これにより開発者が効率的にモデルを構築、トレーニング、デプロイできるようサポートしています。これにはJupyter Notebooks、SageMaker Studioなどのツールが含まれます。\n\n6. **オンデマンドの柔軟性**：\n   - Bedrockは従量課金モデルを採用しており、ユーザーは使用した分だけを支払うことができます。これにより、コスト管理が容易になり、予算内で柔軟にサービスを利用できます。\n\n7. **継続的な更新とサポート**：\n   - AWSは常にサービスを更新し、新しい機能やモデルを追加しています。これにより、ユーザーは最新の技術や機能"}], "role": "assistant"}}, "stopReason": "max_tokens", "usage": {"inputTokens": 173, "outputTokens": 512, "totalTokens": 685, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T06:25:52.328000+00:00 2026/12/06/[$LATEST]9c02864d326a4a85afcd5dfac10dde86 REPORT RequestId: 65b78da1-b2de-481b-98eb-d17a2038106b    Duration: 2405.07 ms        Billed Duration: 2406 ms        Memory Size: 128 MB     Max Memory Used: 90 MB
 
 ```
 
 - 気づき・疑問：
+  - 現在、業務でIaCを利用し、構築もしていますが、今回のような基盤構築においては再現性において絶大な信頼性がありますね。
+
 
 ## 宿題
 

@@ -82,31 +82,121 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
+- どこまで進んだか：発展1
 - やったこと：
+  - 実装： Functions の index.py の maxTokenを変更
+  - 発展1： modelをGeminiに変更更
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+  - 動作
+    - 時刻: 2026-12-06T06:25:07.148000+00:00 （日本時間だと 15:25）
+    - モデル: us.amazon.nova-lite-v1:0
+    - トークン数: "inputTokens": 4, "outputTokens": 141, "totalTokens": 145, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0
+  - 公開範囲: 未ログインの場合は、401(not authorized)。メールアドレスとパスワードでログイン（初期パスワードはメールで送付）
+  - 構成
 
+  | 構成要素 | Terraform リソース |
+  | --- | --- |
+  | 画面の配信（CloudFront） | `aws_cloudfront_distribution.website`、`aws_cloudfront_origin_access_control.website` |
+  | 画面ファイルの保存（S3） | `aws_s3_bucket.website`、`aws_s3_bucket_policy.website`、`aws_s3_object.index_html`、`aws_s3_object.config_js`、`aws_s3_object.frontend` |
+  | 利用者の認証（Cognito） | `aws_cognito_user_pool.chatbot`、`aws_cognito_user_pool_client.chatbot`、`aws_cognito_user.allowed` |
+  | API の入口（API Gateway） | `aws_api_gateway_rest_api.chatbot`、`aws_api_gateway_resource.chat`、`aws_api_gateway_method.chat_post`、`aws_api_gateway_integration.chat_post`、`aws_api_gateway_stage.prod` |
+  | アプリの処理（Lambda） | `aws_lambda_function.chat` |
+  | Lambda の実行権限 | `aws_iam_role.chat_lambda`、`aws_iam_role_policy_attachment.chat_lambda_basic`、`aws_iam_role_policy.chat_lambda_bedrock` |
+  | ログ（CloudWatch Logs） | `aws_cloudwatch_log_group.chat_lambda` |
+
+- AI ツールを使った箇所と、自分で確かめた範囲：
+  - AIツール: コード修正の方針と修正案
+  - 自分: コードの修正とterraform plan&apply
+- 気づき・疑問：
+  - コード修正自体は、AIツールを利用すれば可能であるが、明確に指示しない場合は、意図しない修正が発生するケースがある
+
+  
 ### 実装 の記録
 
 <!-- 実装まで進んだら書きます。 -->
 
-- 変更したところと理由：
+- 変更したところと理由： maxTokens を 16 に変更。小さくすることによって、Tokenが超えたところの動きが確認できると判断したため。
 - plan の差分（最後の行と、変わるリソース）：
+  ```text
+  Plan: 0 to add, 1 to change, 0 to destroy.
+
+  Terraform used the selected providers to generate the following execution plan. Resource actions are indicated with the following symbols:
+    ~ update in-place
+
+  Terraform will perform the following actions:
+
+    # aws_lambda_function.chat will be updated in-place
+    ~ resource "aws_lambda_function" "chat" {
+          id                             = "simplechat-chat"
+        ~ last_modified                  = "2026-12-06T06:13:12.832+0000" -> (known after apply)
+        ~ source_code_hash               = "brxEawySDbKyPxuBaYHMWxOTTst568fAsfmeVyulcu0=" -> "virzddo5bRixi07h6+NH2EoYHTcRriJ6XOfHnjIX7KI="
+          tags                           = {}
+          # (30 unchanged attributes hidden)
+
+          # (4 unchanged blocks hidden)
+      }
+  ```
 - 変更の前後の結果（同じ質問での違い）：
+  - 質問した内容：Bedrockは、他クラウドベンダーのモデルと比較して優位性はどういったところですか？
+  - 回答前後：もともとのmaxTokensの値でも実は途切れていたが、16に変更することによって、一言だけの出力となった。生成結果としては使い物にならないが、予算管理という意味では勘所として重要であることがわかった
 - 戻し方と、戻した結果：
+  - maxTokensの値を戻した上で、terraform plan && terraform apply
+  - 再度同じ質問をして、以前程度の出力を得ることができた
 
 ### 発展1 の記録
 
 <!-- 発展1 まで進んだら書きます。API キーは書きません。 -->
 
 - 接続先と、使ったモデル：
+  - 接続先： https://generativelanguage.googleapis.com/v1beta/models/{MODEL_ID}:generateContent
+  - モデル： gemini-3.5-flash-lite
 - API の仕様（認証・リクエストとレスポンスの形）：
-- API キーの渡し方：
-- 観測した失敗と、その原因・修正の根拠：
-- 動作の結果（Lambda のログなど）：
-- 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
+  - 認証：API Key
+  - リクエスト: 
+    ```json
+      {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [{"text": "XXXXXXX"}]
+        },
+      ]
+    }
+    ```
+  - レスポンス:
+    ```json
+      {
+      "candidates": [
+        {
+          "content": {
+            "role": "model",
+            "parts": [{"text": "XXXXXXXX"}]
+          },
+          "finishReason": "STOP"
+        }
+      ],
+      "usageMetadata": {
+        "promptTokenCount": 20,
+        "candidatesTokenCount": 12,
+        "totalTokenCount": 32
+      }
+    }
+    ``` 
+- API キーの渡し方： Secret Manager経由
+- 観測した失敗と、その原因・修正の根拠： 特になし
+- 動作の結果（Lambda のログなど）： Bedrock から Geminiにきりかわったことを確認
+  ```text
+  2026-12-06T07:03:18.856000+00:00 2026/12/06/[$LATEST]c5e6437d16be4e0db0dd89209990c6f4 Using model: us.amazon.nova-lite-v1:0
+  2026-12-06T07:03:21.378000+00:00 2026/12/06/[$LATEST]c5e6437d16be4e0db0dd89209990c6f4 Bedrock response: {"output": {"message": {"content": [{"text": "AWSのBedrockは、他クラウドベンダーの機械学習プラットフォームと比較して、以下のような優位性を持っています：\n\n1. **幅広いサービスと統合**：\n   - BedrockはAWSの広範なエコシステムと統合されています。これにより、データ処理、ストレージ、コンピューティングなどの他のAWSサービスとシームレスに連携できます。これにより、ユーザーは効率的なワークフローを構築し、データサイエンスプロジェクトを容易に管理できます。\n\n2. **多様なモデルのサポート**：\n   - Bedrockは多様な機械学習モデルとツールをサポートしており、ユーザーがプロジェクトに最適なモデルを選択しやすくなっています。これにより、特定のタスクに最適なモデルを利用し、柔軟性と効率性を向上させることができます。\n\n3. **高度なセキュリティとコンプライアンス**：\n   - AWSはセキュリティとコンプライアンスを重視しており、Bedrockもその考え方を継承しています。高度なセキュリティ機能とデータ保護ポリシーを提供し、企業がデータを安全に扱えるようにサポートしています。\n\n4. **開発者向けの強力なツールセット**：\n   - AWSは開発者向けの強力なツールセットを提供しており、これにより開発者が効率的にモデルを構築、トレーニング、デプロイできるようサポートしています。これにはJupyter Notebooks、SageMaker Studioなどのツールが含まれます。\n\n5. **オンデマンドの柔軟性**：\n   - Bedrockは従量課金モデルを採用しており、ユーザーは使用した分だけを支払うことができます。これにより、コスト管理が容易になり、予算内で柔軟にサービスを利用できます。\n\n6. **継続的な更新とサポート**：\n   - AWSは常にサービスを更新し、新しい機能やモデルを追加しています。これにより、ユーザーは最新の技術や機能にアクセスでき、常に最先端の開発環境を利用できます。\n\n7. **グローバルなインフラストラクチャ**：\n   - AWSは世界中に広がるインフラストラクチャを提供しており、これによりBedrockもグローバルにサービスを提供できます。これにより、ユーザーは地域に依存せず、グローバルなプロジェクトをサポートできます。\n\nこれらの優位性により、AWSのBedrockは他クラウ"}], "role": "assistant"}}, "stopReason": "max_tokens", "usage": {"inputTokens": 759, "outputTokens": 512, "totalTokens": 1271, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+  2026-12-06T07:03:21.397000+00:00 2026/12/06/[$LATEST]c5e6437d16be4e0db0dd89209990c6f4 REPORT RequestId: 008607fe-7aa3-4a46-b7e7-3d68c8a2062f    Duration: 4284.11 ms    Billed Duration: 4610 ms    Memory Size: 128 MB      Max Memory Used: 90 MB  Init Duration: 325.42 ms
+  2026-12-06T07:46:57.780000+00:00 2026/12/06/[$LATEST]79ce4d82a232467b954cb0a5f9779684 Using model: gemini-3.5-flash-lite
+  2026-12-06T07:46:59.537000+00:00 2026/12/06/[$LATEST]79ce4d82a232467b954cb0a5f9779684 REPORT RequestId: 7af90451-13b4-4557-98e3-c429e03077c2    Duration: 3437.40 ms    Billed Duration: 3773 ms    Memory Size: 128 MB      Max Memory Used: 93 MB  Init Duration: 335.33 ms
+  2026-12-06T07:47:17.939000+00:00 2026/12/06/[$LATEST]79ce4d82a232467b954cb0a5f9779684 Using model: gemini-3.5-flash-lite
+  2026-12-06T07:47:18.610000+00:00 2026/12/06/[$LATEST]79ce4d82a232467b954cb0a5f9779684 REPORT RequestId: 4c18680e-ac77-4e4e-ba7c-650e069df325    Duration: 671.88 ms     Billed Duration: 672 ms Memory Size: 128 MB  Max Memory Used: 93 MB
+  2026-12-06T07:47:57.468000+00:00 2026/12/06/[$LATEST]79ce4d82a232467b954cb0a5f9779684 Using model: gemini-3.5-flash-lite
+  2026-12-06T07:47:59.978000+00:00 2026/12/06/[$LATEST]79ce4d82a232467b954cb0a5f9779684 REPORT RequestId: c5c16f2e-c9b6-4e8b-a32f-12c3576cd16e    Duration: 2509.54 ms    Billed Duration: 2510 ms    Memory Size: 128 MB      Max Memory Used: 93 MB
+  ```
+- 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）： N/A
 
 ### 発展2 の記録
 
